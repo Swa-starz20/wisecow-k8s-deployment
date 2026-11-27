@@ -1,0 +1,50 @@
+# ===========================================================================
+# Option A: Automated TLS Certificate Management via cert-manager
+# Prerequisite: cert-manager must be installed in the cluster.
+# If you do not have cert-manager installed, use Option B:
+#   ./scripts/generate-tls.sh
+# ===========================================================================
+
+# Self-Signed ClusterIssuer (ideal for local Minikube/Kind or staging)
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: selfsigned-issuer
+spec:
+  selfSigned: {}
+---
+# Certificate resource generating the `wisecow-tls` Secret in `wisecow` namespace
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wisecow-tls-cert
+  namespace: wisecow
+spec:
+  secretName: wisecow-tls
+  duration: 2160h # 90 days
+  renewBefore: 360h # 15 days
+  commonName: wisecow.local
+  dnsNames:
+    - wisecow.local
+  issuerRef:
+    name: selfsigned-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io
+
+# ---------------------------------------------------------------------------
+# Production Let's Encrypt ClusterIssuer Template (for public domains)
+# ---------------------------------------------------------------------------
+# apiVersion: cert-manager.io/v1
+# kind: ClusterIssuer
+# metadata:
+#   name: letsencrypt-prod
+# spec:
+#   acme:
+#     server: https://acme-v02.api.letsencrypt.org/directory
+#     email: your-email@example.com
+#     privateKeySecretRef:
+#       name: letsencrypt-prod-key
+#     solvers:
+#       - http01:
+#           ingress:
+#             class: nginx

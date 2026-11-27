@@ -1,0 +1,9 @@
+.git
+.gitattributes
+.github
+.gitignore
+k8s
+scripts
+README.md
+LICENSE
+*.md

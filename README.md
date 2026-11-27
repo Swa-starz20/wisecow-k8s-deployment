@@ -1,10 +1,15 @@
-# Wisecow Kubernetes + TLS + CI/CD Deployment
+# Wisecow DevOps Assessment: Kubernetes + TLS + CI/CD & Health Monitoring
 
-A production-ready containerization, Kubernetes deployment, TLS termination, and GitHub Actions CI/CD pipeline for the **Wisecow** web server (`fortune-mod` + `cowsay` over `netcat-openbsd` on port `4499`).
+This repository implements **both Problem Statement 1 and Problem Statement 2**:
+
+- **Problem Statement 1:** Production-ready containerization, Kubernetes deployment, TLS termination, and GitHub Actions CI/CD pipeline for the **Wisecow** web server (`fortune-mod` + `cowsay` over `netcat-openbsd` on port `4499`).
+- **Problem Statement 2 ([`problem-statement-2/`](./problem-statement-2/README.md)):** Zero-dependency Python 3 **System Health Monitoring Script** (Objective 1) and **Application Health Checker** (Objective 4).
 
 ---
 
-## Architecture Overview
+## Problem Statement 1: Wisecow Kubernetes + TLS + CI/CD
+
+### Architecture Overview
 
 ```mermaid
 flowchart LR
@@ -34,6 +39,10 @@ flowchart LR
 │   ├── service.yaml           # ClusterIP service (:80 -> :4499) + NodePort option
 │   ├── tls-cert.yaml          # Option A: cert-manager ClusterIssuer & Certificate
 │   └── ingress.yaml           # NGINX Ingress with TLS termination on port 443
+├── problem-statement-2/
+│   ├── system_health_monitor.py  # Objective 1: CPU, memory, disk & process monitor
+│   ├── app_health_checker.py     # Objective 4: HTTP/HTTPS uptime & latency checker
+│   └── README.md                 # CLI usage & sample outputs
 ├── scripts/
 │   └── generate-tls.sh        # Option B: OpenSSL self-signed TLS Secret generator
 ├── .dockerignore
@@ -171,3 +180,22 @@ The workflow in `.github/workflows/ci-cd.yml` runs on every push to `main` (and 
 2. In your GitHub repository, navigate to **Settings** -> **Secrets and variables** -> **Actions** -> **New repository secret**.
 3. Name: `KUBECONFIG_DATA`
 4. Value: Paste the base64 string and save.
+
+---
+
+## Problem Statement 2: System & Application Health Monitoring
+
+Implemented in [`problem-statement-2/`](./problem-statement-2/README.md) using **Python 3 standard library only** (zero external `pip` dependencies):
+
+1. **System Health Monitor ([`problem-statement-2/system_health_monitor.py`](./problem-statement-2/system_health_monitor.py)):**
+   - Monitors CPU, RAM, Disk (`/`), and running process count against configurable CLI thresholds (`--cpu-threshold`, `--mem-threshold`, `--disk-threshold`, `--proc-threshold`).
+   - Lists top 3 CPU and memory-consuming processes on alert, logs timestamped `[INFO]` / `[ALERT]` entries to `problem-statement-2/system_health.log`, and exits `0` (healthy) or `1` (alert).
+   ```bash
+   python3 problem-statement-2/system_health_monitor.py
+   ```
+
+2. **Application Health Checker ([`problem-statement-2/app_health_checker.py`](./problem-statement-2/app_health_checker.py)):**
+   - Probes HTTP/HTTPS endpoints (`--url`, `--timeout`, `--insecure` for self-signed TLS, `--retries`), measures latency in `ms`, reports `UP` (`200–299`, exit `0`) or `DOWN` (exit `1`), and logs to `problem-statement-2/app_health.log`.
+   ```bash
+   python3 problem-statement-2/app_health_checker.py --url https://wisecow.local --insecure
+   ```
